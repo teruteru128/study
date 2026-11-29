@@ -162,8 +162,14 @@ factordbの**3184桁以上**(ユーザー指定)の、証明書がまだ無いPR
 
 `523#+1` = 1069 · 406930507 · 13349635141 · C196(factordb fid 1100000000005912305)。383#+1〜547#+1で唯一の未完全分解。SNFSの多項式は無いのでGNFS。ユーザーの見立てでは「ECMで当たらないから放置されている」(他人のECMはfactordbに残らない)。
 
-- **サービス**: server01のsystemd userサービス`c196-run.service`(enable済み、再起動しても続きから)。実体は`~/Documents/c196-523p1/run2.sh`、ログは`run2.log`。流れは、`proth21181`(n=600)の終了を待つ→`ecpp-share.sh solo`でECPPをserver02だけにする→AVX-ECMをt55まで(B1=110M、27,648本、16スレッド、約4日の見込み)→CADO-NFSの本番(多項式選択済みの作業ディレクトリ`cado/`の続き)→因数を検証して`result.txt`→`proth21181`をn=601〜650で起動
-- **ECMで因数が出たとき・失敗したとき**は、`ecpp-share.sh both`でECPPを元の分担に戻して、終了コード3で止まる(再起動しない)。残りの扱いは人が決める
+- **サービス**: server01のsystemd userサービス`c196-run.service`(enable済み、再起動しても続きから)。実体は`~/Documents/c196-523p1/run2.sh`、ログは`run2.log`。流れは、`proth21181`(n=600)の終了を待つ→`ecpp-share.sh solo`でECPPをserver02だけにする→AVX-ECMをt55まで(B1=110M、27,648本)、続けてt60まで(B1=260M、53,760本。2026-11-29にユーザーが追加)→**server02のECPPも止めて、2台でCADO-NFSの本番**(多項式選択済みの作業ディレクトリ`cado/`の続き)→因数を検証して`result.txt`→server02をECPPに戻し、`proth21181`をn=601〜650で起動
+  - ECMはC196で1本約3.8秒(B1=110M、16スレッド)。t55は11/30夕方、t60は12/6ごろに終わる見込み。t60は本番の約2%の時間で、55〜60桁の因数がある見込み(約1割)と見合うと判断した
+  - **動いている`run2.sh`を書き換えてはいけない**(bashは実行中にスクリプトを読み進める)。別のファイルに作って`mv`で差し替え、ECMの区切り(384本ごと、約25分)の直後に`systemctl --user restart c196-run`する。失うのは数秒ぶん
+- **2台でのふるい(2026-11-29に用意)**: server01とserver02を有線で直結した(2.5GbE、アドレスと設定の手順は`CLAUDE.local.md`。`ssh server02-direct`)。CADO-NFSの親はserver01で、`server.port=47201`に固定。server01の`cado-tunnel.service`が直結の上に`ssh -R 47201:localhost:47201`を張り、server02の`cado-client@1`/`@2`がlocalhostの47201につなぐ。**ファイアウォールの変更は要らない**(トンネル経由なのでCADO-NFSのwhitelistも既定のまま)。証明書は作業ディレクトリのものを使い回すので、SHA1(クライアントの`--certsha1`)は変わらない
+  - server02の`~/cado-client/`は、CADO-NFSの「ビルド用の配置」に並べてある(`cado-nfs-client.py`はbuildディレクトリのもの、`source-location.txt`が`src/`(scripts・parametersのコピー)を指す)。`las`は親から配られる
+  - **`las`は1本約3.2GBで、スレッド数(2/4/8)によらない**(大半が因子基底)。なので`--client-threads 8`で各台2本×8スレッドにした。server02の12GBでも収まる
+  - 小さい数(c95)で、server02の担当区間の関係式を親が受け取ることを確かめた。ふるいが終わって線形代数(server01だけ)に入っても、server02のクライアントは待機のまま残る(関係式の追加に備える)
+- **ECMで因数が出たとき・失敗したとき**は、server02のクライアントとトンネルを止め、`ecpp-share.sh both`でECPPを元の分担に戻して(server02のECPPも有効にし直す)、終了コード3で止まる(再起動しない)。残りの扱いは人が決める
 - **factordbへの報告は自動にしていない**(割れたらユーザーに確認する)
 - **準備済み(2026-11-26)**: CADO-NFSの多項式選択(admax 2.4e5、約9時間20分、Murphy E 8.46e-09)と試しふるい。ふるいは約4〜7コア年、server01だけで3〜10か月+線形代数の見込み。CADO-NFSは、`tasks.sieve.run=false`で多項式選択だけ済ませた作業ディレクトリに、その指定を外して実行し直すと続きから本番に入る(2026-11-29に小さい数で確認)
 - 詳しい経緯は自動メモリ`primorial_523_c196.md`
