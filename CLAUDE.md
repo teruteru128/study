@@ -175,7 +175,7 @@ factordbの**3184桁以上**(ユーザー指定)の、証明書がまだ無いPR
 `523#+1` = 1069 · 406930507 · 13349635141 · C196(factordb fid 1100000000005912305)。383#+1〜547#+1で唯一の未完全分解。SNFSの多項式は無いのでGNFS。ユーザーの見立てでは「ECMで当たらないから放置されている」(他人のECMはfactordbに残らない)。
 
 - **サービス**: server01のsystemd userサービス`c196-run.service`(enable済み、再起動しても続きから)。実体は`~/Documents/c196-523p1/run2.sh`、ログは`run2.log`。流れは、`proth21181`(n=600)の終了を待つ→`ecpp-share.sh solo`でECPPをserver02だけにする→AVX-ECMをt55まで(B1=110M、27,648本)、続けてt60まで(B1=260M、53,760本。2026-11-29にユーザーが追加)→**server02のECPPも止めて、2台でCADO-NFSの本番**(多項式選択済みの作業ディレクトリ`cado/`の続き)→因数を検証して`result.txt`→server02をECPPに戻し、`proth21181`をn=601〜650で起動
-  - ECMはC196で1本約3.8秒(B1=110M、16スレッド)。t55は11/30夕方、t60は12/6ごろに終わる見込み。t60は本番の約2%の時間で、55〜60桁の因数がある見込み(約1割)と見合うと判断した
+  - ECMはC196で1本約3.8秒(B1=110M、16スレッド)、B1=260Mでは約12.8秒(B1の比の2.4倍より重い。2段目B2=4.7e11の分)。t55は2026-11-30 18:01に終わり(因数なし)、**t60は12/8の夜ごろに終わる見込み**(当初の見込みの12/6から延びた)。t60は本番の約2%の時間で、55〜60桁の因数がある見込み(約1割)と見合うと判断した
   - **動いている`run2.sh`を書き換えてはいけない**(bashは実行中にスクリプトを読み進める)。別のファイルに作って`mv`で差し替え、ECMの区切り(384本ごと、約25分)の直後に`systemctl --user restart c196-run`する。失うのは数秒ぶん
 - **2台でのふるい(2026-11-29に用意)**: server01とserver02を有線で直結した(2.5GbE、アドレスと設定の手順は`CLAUDE.local.md`。`ssh server02-direct`)。CADO-NFSの親はserver01で、`server.port=47201`に固定。server01の`cado-tunnel.service`が直結の上に`ssh -R 47201:localhost:47201`を張り、server02の`cado-client@1`/`@2`がlocalhostの47201につなぐ。**ファイアウォールの変更は要らない**(トンネル経由なのでCADO-NFSのwhitelistも既定のまま)。証明書は作業ディレクトリのものを使い回すので、SHA1(クライアントの`--certsha1`)は変わらない
   - server02の`~/cado-client/`は、CADO-NFSの「ビルド用の配置」に並べてある(`cado-nfs-client.py`はbuildディレクトリのもの、`source-location.txt`が`src/`(scripts・parametersのコピー)を指す)。`las`は親から配られる
