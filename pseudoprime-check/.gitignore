@@ -1,0 +1,8 @@
+gen_small
+check_c
+__pycache__/
+# 再生成できる大きなファイル(run.sh で作り直せる)
+results/small-2p32.tsv
+results/corpus.tsv
+results/res-*.tsv
+results/windows.txt
