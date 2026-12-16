@@ -212,7 +212,7 @@ add_executable(collatz_seed collatz_seed.c)
 target_link_libraries(collatz_seed PRIVATE PkgConfig::GMP)
 
 add_executable(collatz collatz.c)
-target_link_libraries(collatz m)
+target_link_libraries(collatz m PkgConfig::GMP)
 
 add_executable(compogen compogen.c)
 target_link_libraries(compogen PRIVATE PkgConfig::GMP)
@@ -487,8 +487,6 @@ target_link_libraries(keysample Threads::Threads)
 
 add_executable(kxsample kxsample.c)
 target_link_libraries(kxsample PkgConfig::Sodium)
-
-add_executable(leapyeartest leapyeartest.c tmcomp.c)
 
 add_executable(list2 list2.c)
 
